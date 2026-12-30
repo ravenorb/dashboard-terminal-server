@@ -28,6 +28,16 @@ class Page(http.server.BaseHTTPRequestHandler):
             const page=location.pathname.slice(1);
             fetch('/proof/'+page+'/'+old);
             if(page==='alpha'||page==='bravo') localStorage.marker=page;
+            new MutationObserver(()=>{
+              if(document.getElementById('dts-banner')?.textContent==='Lab check')
+                fetch('/proof/banner/'+page);
+            }).observe(document.documentElement,{childList:true});
+            const timer=setInterval(()=>{
+              if(innerWidth===screen.width && innerHeight===screen.height){
+                fetch('/proof/fullscreen/'+page);
+                clearInterval(timer);
+              }
+            },250);
             </script>""")
 
     def log_message(self, *args):
@@ -122,6 +132,7 @@ if sys.argv[1] == "first":
     wait(lambda: ready(1) and "/proof/alpha/empty" in events)
     b = connect("bravo", path.read_text())
     wait(lambda: ready(2) and "/proof/bravo/empty" in events)
+    wait(lambda: all("/proof/fullscreen/" + name in events for name in ("alpha", "bravo")))
     time.sleep(7)
     Path("/tmp/measure").touch()
     samples = []
@@ -149,8 +160,23 @@ if sys.argv[1] == "first":
     assert api()[0]["current"] == "Alarm"
     wait(lambda: all(r["current"] == "Home" for r in api()))
     assert not any("/bell/" in e for e in events)
+    action("navigate", "bravo", dashboard="Bell")
+    wait(lambda: "/proof/bell/bravo" in events)
+    action("display_temporary_dashboard", "bravo", dashboard="Alarm", duration=60)
+    wait(lambda: api()[1]["current"] == "Alarm")
+    action("restore_previous_dashboard", "bravo")
+    wait(lambda: events.count("/proof/bell/bravo") == 2)
+    action("navigate", "bravo", dashboard="Home")
+    wait(lambda: api()[1]["current"] == "Home")
     action("display_notification", message="Lab check")
+    wait(lambda: all("/proof/banner/" + name in events for name in ("alpha", "bravo")))
+    events.clear()
     action("refresh", "bravo")
+    wait(lambda: "/proof/bravo/bravo" in events)
+    events.clear()
+    action("restart_browser", "bravo")
+    wait(lambda: "/proof/bravo/bravo" in events and ready(2))
+    print("Fullscreen viewports, manual restore, notifications, refresh and restart passed")
     pin = json.load(urllib.request.urlopen(ROOT + "/api/terminals", timeout=5))["fingerprint"]
     token = api(action="rotate")["token"]
     Path("/tmp/check").write_text(token + "\n" + pin + "\n")

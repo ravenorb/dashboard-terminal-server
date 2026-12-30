@@ -84,6 +84,8 @@ def test_terminal_validation(patch):
         {"terminals": [seed(), seed()]},
         {"rdp_host": "a,IP:b"},
         {"ha_url": "/local"},
+        {"ha_url": "https://ha.example.com/path"},
+        {"rdp_host": "bad..host"},
         {"renderer_limit": 0},
         {"session_memory_mb": -1},
     ],

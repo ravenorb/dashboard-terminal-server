@@ -86,7 +86,6 @@ def options(data):
         isinstance(data, dict)
         and set(data)
         <= {
-            "rdp_port",
             "ha_url",
             "rdp_host",
             "session_timeout",
@@ -98,15 +97,25 @@ def options(data):
         "Unknown server option",
     )
     host = label(data.get("rdp_host", "homeassistant.local"), "certificate host", 253)
-    require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.-]*", host), "Use IPv4 or DNS name")
+    require(
+        all(
+            re.fullmatch(r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?", part)
+            for part in host.split(".")
+        ),
+        "Use IPv4 or DNS name",
+    )
     entries = data.get("terminals", [])
     require(isinstance(entries, list), "Expected a terminal list")
     seeds = [terminal(t) for t in entries]
     require(len({t["username"] for t in seeds}) == len(seeds), "Duplicate username")
+    origin = url(data.get("ha_url", "http://homeassistant.local:8123"), False).rstrip("/")
+    parsed = urlsplit(origin)
+    require(
+        not (parsed.path or parsed.query or parsed.fragment), "Use a bare Home Assistant origin"
+    )
     return dict(
-        ha_url=url(data.get("ha_url", "http://homeassistant.local:8123"), False).rstrip("/"),
+        ha_url=origin,
         rdp_host=host,
-        rdp_port=integer(data.get("rdp_port", 3389), 1, 65535, "port"),
         session_timeout=integer(data.get("session_timeout", 600), 1, 86400, "timeout"),
         max_sessions=integer(data.get("max_sessions", 10), 1, 50, "sessions"),
         session_memory_mb=integer(data.get("session_memory_mb", 0), 0, 65536, "memory"),
@@ -128,7 +137,6 @@ class Screen:
         self.resolution = self.shown = None
         self.rss = self.cpu = 0
         self.sent = None
-        self.revision = 0
 
     def default(self):
         return next(
@@ -144,8 +152,8 @@ class Screen:
         key = self.winner()
         return self.overrides[key][2] if key is not None else self.base
 
-    def destination(self, origin):
-        path = self.config["dashboards"][self.current()]
+    def destination(self, origin, name=None):
+        path = self.config["dashboards"][name or self.current()]
         return origin + path if path.startswith("/") else path
 
     def apply(self, action, payload):

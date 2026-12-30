@@ -83,7 +83,8 @@ class Broker:
         return rows
 
     def sync(self, s):
-        key = (s.current(), s.destination(self.cfg["ha_url"]))
+        current = s.current()
+        key = (current, s.destination(self.cfg["ha_url"], current))
         if s.sent != key:
             send(s, "navigate", name=key[0], url=key[1])
             s.sent = key
@@ -133,7 +134,10 @@ class Broker:
             for user, s in list(self.live.items()):
                 if user in self.busy or s.writer.is_closing():
                     continue
-                account = self.store.accounts[user]
+                account = self.store.accounts.get(user)
+                if not account:
+                    s.writer.close()
+                    continue
                 uid = account["uid"]
                 inode = active.get((uid, s.display))
                 if s.observe(bool(inode)) or inode != s.inode:
@@ -181,6 +185,7 @@ class Broker:
                     self.busy.add(user)
                     try:
                         await asyncio.to_thread(self.store.remove, user, action == "clear")
+                        self.store.save()
                     finally:
                         self.busy.discard(user)
             log(action, user=user)

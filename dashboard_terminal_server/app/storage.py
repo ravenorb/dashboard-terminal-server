@@ -237,6 +237,7 @@ class Store:
                 self.save()
         except Exception:
             self.remove(user)
+            self.save()
             raise
 
     def remove(self, user, clear=False):
@@ -251,7 +252,6 @@ class Store:
         else:
             run("userdel", user)
             del self.accounts[user]
-        self.save()
 
     def rotate(self):
         token = secrets.token_urlsafe(32)
