@@ -1,5 +1,21 @@
 # Troubleshooting
 
+## Trace one attempt on version 0.1.1 or later
+
+Open **Terminals → Connection log** or **Settings → Apps → Dashboard Terminal Server → Log**. Retry from one client at a time. Ingress shows the latest 100 classified events, refreshed every two seconds while the log is expanded. Entries in the Home Assistant log use UTC. The in-app view uses browser local time. The source IP may be a gateway or proxy. Avoid publishing it with other network details.
+
+| Last relevant event | What to check |
+| --- | --- |
+| No `rdp_incoming` | Confirm the client can open the mapped TCP port. Compare a second RDP client on the same network. Check VLAN rules, firewall, default gateway, VPN and client isolation. A successful ping alone is inconclusive. |
+| `rdp_incoming` only | The TCP connection arrived. Confirm native RDP, no unintended gateway or broker, and TLS support. A TCP-only test can stop here. |
+| `rdp_tls_required` or `rdp_tls_incompatible` | Verify client support for TLS 1.2 or 1.3 with RDP. A mandatory NLA-only client cannot use this service. |
+| `rdp_certificate_rejected` or `rdp_tls_failed` | Verify the client's clock, exact host identity and trusted CA. Generic TLS failure can also mean the client closed the connection. |
+| `rdp_tls_established` | RDP progressed through TLS. Check the client login prompt, server credentials and domain. |
+| `rdp_login_rejected` | Confirm the terminal account, not the friendly name or Home Assistant login. Check that it has a password. |
+| `session_start` then `browser_retry` | Check Chromium sandbox prerequisites, site reachability, display startup and host resources. |
+
+The classifier recognizes known xRDP messages and never relays arbitrary client-supplied strings. Unsupported upstream messages can be absent. Multiple failures can come from one attempt. Version 0.1.0 only reported session-manager events to Home Assistant. Its internal warning logs are usually in `/var/log/xrdp.log` and `/var/log/xrdp-sesman.log` inside the app container. Updating cannot recover old attempts.
+
 | Symptom | Checks |
 | --- | --- |
 | Existing Home Assistant host is unstable | Leave the app stopped. Save a backup and inspect Supervisor, Core and host logs for restarts, out-of-memory events, storage errors and available space before adding graphical workloads. This project cannot diagnose an existing crash from RDP telemetry. |

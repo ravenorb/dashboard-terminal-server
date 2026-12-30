@@ -47,6 +47,10 @@ async def main():
             fingerprint=sys.stdin.readline().strip(),
         )
         client = Client(session, cfg)
+        async with session.get(
+            client.url + "diagnostics", headers=client.headers, ssl=client.ssl
+        ) as response:
+            assert response.status == 404
         rows = await client.request()
         assert set(rows) == {20000, 20001}
         assert all("hash" not in row and "password" not in row for row in rows.values())

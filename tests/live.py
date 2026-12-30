@@ -55,6 +55,11 @@ def api(**fields):
     return json.load(urllib.request.urlopen(req, timeout=15))
 
 
+def log_events():
+    with urllib.request.urlopen(ROOT + "/api/diagnostics", timeout=5) as resp:
+        return json.load(resp)["events"]
+
+
 def wait(check, seconds=45):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
@@ -132,6 +137,13 @@ if sys.argv[1] == "first":
     wait(lambda: ready(1) and "/proof/alpha/empty" in events)
     b = connect("bravo", path.read_text())
     wait(lambda: ready(2) and "/proof/bravo/empty" in events)
+    observed = log_events()
+    print("Observed RDP diagnostics", observed)
+    assert any(e.get("source") == "172.30.32.2" for e in observed)
+    assert {"rdp_incoming", "rdp_login_rejected", "rdp_tls_established", "connected"} <= {
+        e["event"] for e in observed
+    }
+    assert path.read_text() not in json.dumps(observed)
     wait(lambda: all("/proof/fullscreen/" + name in events for name in ("alpha", "bravo")))
     time.sleep(7)
     Path("/tmp/measure").touch()

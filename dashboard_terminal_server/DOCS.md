@@ -18,6 +18,12 @@ Set the equivalent of `rdp_port: 3389` through **Network → 3389/tcp**. Supervi
 
 ## Manage screens
 
+### Troubleshoot a connection
+
+Expand **Connection log** on the Terminals page and retry once from the client. The newest event is first. While open, it checks every two seconds. Look for the client's source address and the time of the attempt. Nearby events may belong to different clients. The view retains up to 100 events in memory and resets at app startup. Home Assistant also receives structured events in the app's **Log** tab. Share only the relevant event names and times when seeking help.
+
+If no incoming event appears, verify the address, mapped TCP port and route from that client. If the connection arrives but TLS fails, check certificate enrollment, clock, client security mode and TLS support. If login fails, use the assigned RDP username with a blank domain and its own password. A successful login followed by session loss points to graphical startup or resource limits.
+
 Open Web UI as a Home Assistant administrator. Add a unique lowercase RDP username, friendly name, group and password of 12–128 printable characters within 128 UTF-8 bytes. Use a different strong secret per terminal. Usernames are immutable. Create a new account to change one. The timeout field in a terminal overrides the server timeout, with zero inheriting it.
 
 Enter a default URL such as `/dashboard-kitchen/home` or `https://gncmfg.com/kiosk`. For multiple destinations use one line per entry.

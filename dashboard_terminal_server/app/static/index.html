@@ -25,6 +25,15 @@
         <button class="primary" id="add">＋ Add terminal</button>
       </section>
       <p role="alert" id="error"></p>
+      <details id="diagnostics">
+        <summary>Connection log</summary>
+        <p>
+          Latest 100 events since startup, newest first. Times are local to this
+          browser.
+        </p>
+        <p id="log-status" role="status"></p>
+        <ol id="events"></ol>
+      </details>
       <section id="list" aria-label="Terminal inventory"></section>
     </main>
     <dialog id="edit">

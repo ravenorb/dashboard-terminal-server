@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 · Connection diagnostics
+
+- Added a live, admin-only connection log to the Terminals page and structured RDP events to the app log. It distinguishes incoming TCP connections, TLS selection and completion, recognized certificate and protocol errors, rejected logins, and session activity.
+- Only fixed event categories and selected metadata are forwarded. The console retains 100 events in memory until restart. No changes to RDP security, stored profiles, ports or the companion integration are required.
+
 ## 0.1.0 · Pilot
 
 - Added the amd64 Supervisor app, admin-only Ingress console, TLS xRDP and isolated Xorg, Openbox and Chromium sessions.

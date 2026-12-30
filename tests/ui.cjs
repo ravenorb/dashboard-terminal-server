@@ -34,6 +34,18 @@ const { randomBytes } = require("node:crypto");
         new URL(route.request().url()).pathname.slice(1) || "index.html";
       if (path === "api/terminals")
         return route.fulfill({ json: { terminals: rows, settings: {} } });
+      if (path === "api/diagnostics")
+        return route.fulfill({
+          json: {
+            events: [
+              {
+                event: "rdp_incoming",
+                time: new Date().toISOString(),
+                source: "192.0.2.8",
+              },
+            ],
+          },
+        });
       if (path === "api/action") {
         const data = route.request().postDataJSON();
         assert.equal(route.request().headers()["x-dts"], "1");
@@ -55,6 +67,11 @@ const { randomBytes } = require("node:crypto");
       });
     });
     await page.goto("http://test.invalid/");
+    await page.getByText("Connection log", { exact: true }).click();
+    await page
+      .getByText("TCP connection received · 192.0.2.8")
+      .waitFor({ timeout: 4000 });
+    await page.getByText("Connection log", { exact: true }).click();
     const click = (name) =>
       page.getByRole("button", { name, exact: true }).click({ timeout: 4000 });
     await click("More actions for Kitchen");

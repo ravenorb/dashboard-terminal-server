@@ -17,14 +17,11 @@ from pathlib import Path
 
 import psutil
 from aiohttp import web
+from diagnostics import RECENT, capture, log
 from model import Screen, integer, options, require, select_targets, terminal
 from storage import RUN, STATE, Store, run, tls
 
 STATIC = Path(__file__).parent / "static"
-
-
-def log(event, **fields):
-    print(json.dumps(dict(time=datetime.now(UTC).isoformat(), event=event, **fields)))
 
 
 def transports():
@@ -266,6 +263,9 @@ class Broker:
             async with self.lock:
                 return web.json_response(await self.mutate(data, admin))
 
+        async def diagnostics(request):
+            return web.json_response({"events": list(RECENT)})
+
         async def asset(request):
             path = request.path
             if path == "/ca.crt":
@@ -279,6 +279,7 @@ class Broker:
         app.router.add_get("/api/terminals", listing)
         app.router.add_post("/api/action", action)
         if admin:
+            app.router.add_get("/api/diagnostics", diagnostics)
             for path in ("/", "/app.js", "/style.css", "/ca.crt"):
                 app.router.add_get(path, asset)
         return app
@@ -319,9 +320,11 @@ async def main():
         asyncio.get_running_loop().add_signal_handler(sig, stop.set)
     os.umask(0o022)
     procs = [
-        await asyncio.create_subprocess_exec(name, "--nodaemon") for name in ("xrdp-sesman", "xrdp")
+        await asyncio.create_subprocess_exec(name, "--nodaemon", stdout=asyncio.subprocess.PIPE)
+        for name in ("xrdp-sesman", "xrdp")
     ]
     tasks = [asyncio.create_task(p.wait()) for p in procs]
+    tasks.extend(asyncio.create_task(capture(p.stdout)) for p in procs)
     tasks.extend([asyncio.create_task(broker.monitor()), asyncio.create_task(stop.wait())])
     log("ready", terminals=len(store.accounts))
     done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)

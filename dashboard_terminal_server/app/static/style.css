@@ -127,6 +127,35 @@ button:disabled {
 .primary:hover {
   background: #075ac7;
 }
+#diagnostics {
+  margin-bottom: 18px;
+  font-size: 16px;
+}
+#diagnostics summary {
+  color: #084aab;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 8px 0;
+}
+#events {
+  padding: 0;
+  max-height: 38vh;
+  overflow-y: auto;
+  list-style: none;
+  background: white;
+  border-radius: 10px;
+}
+#events li {
+  border-bottom: 1px solid var(--line);
+  padding: 9px 12px;
+  overflow-wrap: anywhere;
+}
+#events time {
+  display: inline-block;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  margin-right: 14px;
+}
 #list {
   border: 1px solid #bfcee2;
   border-radius: 15px;

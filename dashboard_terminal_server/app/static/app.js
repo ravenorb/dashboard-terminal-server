@@ -312,6 +312,84 @@ function render(row) {
   );
   return card;
 }
+const eventNames = {
+  ready: "Session manager started",
+  rdp_listening: "xRDP listening on container port 3389",
+  rdp_incoming: "TCP connection received",
+  rdp_tls_selected: "Client and server selected TLS",
+  rdp_tls_established: "TLS established",
+  rdp_tls_required: "Client did not request TLS. Check its RDP security mode.",
+  rdp_certificate_rejected:
+    "Client rejected the certificate. Check trust, address and clock.",
+  rdp_certificate_unreadable: "Server cannot read its TLS certificate or key",
+  rdp_tls_incompatible: "Incompatible TLS version or cipher",
+  rdp_tls_failed: "TLS handshake failed or the client closed the connection",
+  rdp_negotiation_failed: "RDP negotiation stopped",
+  rdp_login_rejected:
+    "Login rejected. Check the RDP account, domain and password.",
+  rdp_login_accepted: "RDP login accepted",
+  rdp_session_unavailable: "Unable to allocate a graphical session",
+  session_start: "Graphical session started",
+  session_end: "Graphical session ended",
+  agent_lost: "Session agent stopped responding",
+  connected: "Dashboard connected",
+  disconnected: "Dashboard disconnected",
+  browser_retry: "Browser restarting after a failure",
+  session_limit: "Timeout or memory cutoff reached",
+};
+const logPanel = $("#diagnostics");
+let logTimer, logRequest;
+async function readEvents() {
+  if (!logPanel.open) return;
+  const controller = new AbortController();
+  logRequest = controller;
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  const status = $("#log-status");
+  try {
+    const response = await fetch("api/diagnostics", {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!response.ok) throw Error();
+    const { events } = await response.json();
+    if (logRequest !== controller) return;
+    const rows = events.map((item) => {
+      const row = el("li");
+      const stamp = el("time", new Date(item.time).toLocaleString());
+      stamp.dateTime = item.time;
+      row.append(
+        stamp,
+        [
+          eventNames[item.event] || item.event,
+          item.source,
+          item.protocol,
+          item.user,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      );
+      return row;
+    });
+    $("#events").replaceChildren(...rows);
+    status.textContent =
+      "Updated " +
+      new Date().toLocaleTimeString() +
+      " · Refreshes every 2 seconds";
+  } catch {
+    if (logRequest === controller)
+      status.textContent = "Live log unavailable. Retrying…";
+  } finally {
+    clearTimeout(timeout);
+    if (logPanel.open && logRequest === controller)
+      logTimer = setTimeout(readEvents, 2000);
+  }
+}
+logPanel.ontoggle = () => {
+  clearTimeout(logTimer);
+  logRequest?.abort();
+  logRequest = null;
+  if (logPanel.open) readEvents();
+};
 let generation = 0;
 async function load(force = false) {
   if (
