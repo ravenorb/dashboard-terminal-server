@@ -1,0 +1,151 @@
+navigate:
+  name: Navigate
+  description: Choose exactly one terminal username, group, or all terminals.
+  fields:
+    username:
+      name: RDP username
+      selector:
+        text:
+    group:
+      name: Group
+      selector:
+        text:
+    all:
+      name: All terminals
+      selector:
+        boolean:
+    dashboard:
+      name: Dashboard name
+      required: true
+      selector:
+        text:
+refresh:
+  name: Refresh
+  description: Choose exactly one terminal username, group, or all terminals.
+  fields:
+    username:
+      name: RDP username
+      selector:
+        text:
+    group:
+      name: Group
+      selector:
+        text:
+    all:
+      name: All terminals
+      selector:
+        boolean:
+display_temporary_dashboard:
+  name: Display temporary dashboard
+  description: Choose exactly one terminal username, group, or all terminals.
+  fields:
+    username:
+      name: RDP username
+      selector:
+        text:
+    group:
+      name: Group
+      selector:
+        text:
+    all:
+      name: All terminals
+      selector:
+        boolean:
+    dashboard:
+      name: Dashboard name
+      required: true
+      selector:
+        text:
+    duration:
+      name: Duration in seconds
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 86400
+          mode: box
+    priority:
+      name: Priority
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 1000
+          mode: box
+restore_previous_dashboard:
+  name: Restore previous dashboard
+  description: Choose exactly one terminal username, group, or all terminals.
+  fields:
+    username:
+      name: RDP username
+      selector:
+        text:
+    group:
+      name: Group
+      selector:
+        text:
+    all:
+      name: All terminals
+      selector:
+        boolean:
+restart_browser:
+  name: Restart browser
+  description: Choose exactly one terminal username, group, or all terminals.
+  fields:
+    username:
+      name: RDP username
+      selector:
+        text:
+    group:
+      name: Group
+      selector:
+        text:
+    all:
+      name: All terminals
+      selector:
+        boolean:
+disconnect:
+  name: Disconnect session
+  description: Choose exactly one terminal username, group, or all terminals.
+  fields:
+    username:
+      name: RDP username
+      selector:
+        text:
+    group:
+      name: Group
+      selector:
+        text:
+    all:
+      name: All terminals
+      selector:
+        boolean:
+display_notification:
+  name: Display notification
+  description: Choose exactly one terminal username, group, or all terminals.
+  fields:
+    username:
+      name: RDP username
+      selector:
+        text:
+    group:
+      name: Group
+      selector:
+        text:
+    all:
+      name: All terminals
+      selector:
+        boolean:
+    message:
+      name: Message
+      required: true
+      selector:
+        text:
+    duration:
+      name: Duration in seconds
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 86400
+          mode: box

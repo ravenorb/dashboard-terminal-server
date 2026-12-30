@@ -16,12 +16,12 @@ QUIET = dict(stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 def launch():
     # Only the descriptor ends passed by Popen survive. Duplicate above 4
     # before mapping to Chromium's fixed read and write descriptors.
-    a, b = (fcntl.fcntl(int(n), fcntl.F_DUPFD_CLOEXEC, 5) for n in sys.argv[2:4])
-    os.dup2(a, 3)
-    os.dup2(b, 4)
-    for n in map(int, sys.argv[2:4]):
-        if n > 4:
-            os.close(n)
+    fd = int(sys.argv[2])
+    peer = fcntl.fcntl(fd, fcntl.F_DUPFD_CLOEXEC, 5)
+    os.dup2(peer, 3)
+    os.dup2(peer, 4)
+    if fd > 4:
+        os.close(fd)
     os.execv("/usr/lib/chromium/chromium", [
         "chromium", "--remote-debugging-pipe", "--kiosk", "--no-first-run",
         "--disable-session-crashed-bubble", "--no-default-browser-check",
@@ -29,7 +29,7 @@ def launch():
         "--disable-sync", "--disable-extensions", "--disable-breakpad",
         "--password-store=basic", "--ozone-platform=x11",
         "--user-data-dir=" + os.path.expanduser("~/profile"),
-        "--renderer-process-limit=" + sys.argv[4], "about:blank",
+        "--renderer-process-limit=" + sys.argv[3], "about:blank",
     ])
 
 
@@ -42,7 +42,7 @@ class Browser:
         with child:
             fd = child.fileno()
             self.process = subprocess.Popen(
-                [sys.executable, "-Es", __file__, "launch", str(fd), str(fd), str(limit)],
+                [sys.executable, "-Es", __file__, "launch", str(fd), str(limit)],
                 pass_fds=(fd,), start_new_session=True, **QUIET)
         self.serial = 0
         self.buf = b""
@@ -182,7 +182,9 @@ def main():
                         if cmd["op"] == "navigate":
                             shown = cmd["name"]
                             send(healthy=True, resolution=resolution, shown=shown)
-            except (OSError, RuntimeError, EOFError, TimeoutError, subprocess.SubprocessError):
+            except (OSError, RuntimeError, EOFError, TimeoutError, subprocess.SubprocessError) as exc:
+                print(json.dumps({"event":"browser_retry","reason":type(exc).__name__,
+                                  "delay":delay}), flush=True)
                 browser.stop()
                 shown = None
                 send(healthy=False, resolution=resolution, shown=None)

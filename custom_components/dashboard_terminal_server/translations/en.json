@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Dashboard Terminal Server",
+        "description": "Copy these values from Server settings in the app. The token is shown only at creation.",
+        "data": {
+          "host": "Internal host",
+          "fingerprint": "SHA-256 certificate fingerprint",
+          "token": "Integration token"
+        }
+      },
+      "reconfigure": {
+        "title": "Connect Dashboard Terminal Server",
+        "description": "Copy these values from Server settings in the app. The token is shown only at creation.",
+        "data": {
+          "host": "Internal host",
+          "fingerprint": "SHA-256 certificate fingerprint",
+          "token": "Integration token"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The server rejected this token.",
+      "cannot_connect": "Check the internal hostname, server availability and certificate fingerprint."
+    },
+    "abort": {
+      "already_configured": "A server is already configured.",
+      "reconfigure_successful": "Server settings updated."
+    }
+  }
+}

@@ -4,7 +4,7 @@ set -euo pipefail
 id=dts-$$
 work=$(mktemp -d)
 finish() {
-  docker logs "$id" 2>&1 | tail -80 || true
+  docker logs "$id" 2>&1 | grep -E 'event|Error|failed|Fatal' | tail -80 || true
   docker rm -f "$id" "$id-client" >/dev/null 2>&1 || true
   docker network rm "$id" >/dev/null || true
   docker volume rm "$id" >/dev/null || true

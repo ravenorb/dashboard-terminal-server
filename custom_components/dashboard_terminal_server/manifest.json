@@ -1,0 +1,15 @@
+{
+  "domain": "dashboard_terminal_server",
+  "name": "Dashboard Terminal Server",
+  "codeowners": [
+    "@ravenorb"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/ravenorb/dashboard-terminal-server",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/ravenorb/dashboard-terminal-server/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}
