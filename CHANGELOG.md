@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 · TLS diagnostics
+
+- The connection log now distinguishes unsupported protocols, client protocol version alerts and missing shared ciphers. The app log includes a fixed reason code for each. The RDP port, TLS requirements and stored profiles are unchanged.
+
 ## 0.1.1 · Connection diagnostics
 
 - Added a live, admin-only connection log to the Terminals page and structured RDP events to the app log. It distinguishes incoming TCP connections, TLS selection and completion, recognized certificate and protocol errors, rejected logins, and session activity.

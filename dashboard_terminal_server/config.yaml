@@ -1,6 +1,6 @@
 name: Dashboard Terminal Server
 slug: dashboard_terminal_server
-version: "0.1.1"
+version: "0.1.2"
 description: Independent sandboxed dashboard kiosks for TLS RDP thin clients
 url: https://github.com/ravenorb/dashboard-terminal-server
 arch:
