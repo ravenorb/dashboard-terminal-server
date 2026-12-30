@@ -1,6 +1,6 @@
 """Set up the single local server or replace its certificate pin and token."""
-import voluptuous as vol
 
+import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -34,10 +34,13 @@ class Flow(config_entries.ConfigFlow, domain=DOMAIN):
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(title="Dashboard Terminal Server", data=data)
         defaults = entry.data if entry else {}
-        schema = vol.Schema({
-            vol.Required("host", default=defaults.get("host", "")): str,
-            vol.Required("fingerprint", default=defaults.get("fingerprint", "")): str,
-            vol.Required("token"): selector.TextSelector(selector.TextSelectorConfig(
-                type=selector.TextSelectorType.PASSWORD)),
-        })
+        schema = vol.Schema(
+            {
+                vol.Required("host", default=defaults.get("host", "")): str,
+                vol.Required("fingerprint", default=defaults.get("fingerprint", "")): str,
+                vol.Required("token"): selector.TextSelector(
+                    selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+                ),
+            }
+        )
         return self.async_show_form(step_id=step, data_schema=schema, errors=errors)

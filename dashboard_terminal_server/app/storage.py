@@ -1,4 +1,5 @@
 """Root-owned inventory, system identities and service certificates."""
+
 import hashlib
 import ipaddress
 import json
@@ -20,8 +21,15 @@ RUN = Path("/run/dts")
 
 
 def run(*args, data=None):
-    subprocess.run(args, input=data, text=True, check=True, timeout=30,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(
+        args,
+        input=data,
+        text=True,
+        check=True,
+        timeout=30,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
 
 
 def tls(host):
@@ -32,25 +40,79 @@ def tls(host):
     private = STATE / "server.key"
     name = STATE / "host"
     if not ca.exists():
-        run("openssl", "req", "-x509", "-newkey", "rsa:3072", "-nodes",
-            "-subj", "/CN=DTS " + secrets.token_hex(6), "-days", "3650",
-            "-addext", "basicConstraints=critical,CA:TRUE,pathlen:0",
-            "-addext", "keyUsage=critical,keyCertSign,cRLSign", "-out", ca, "-keyout", key)
-    if not (pem.exists() and name.exists() and name.read_text() == host and
-            subprocess.call(["openssl", "x509", "-checkend", "2592000", "-noout", "-in", pem],
-                            stdout=subprocess.DEVNULL) == 0):
+        run(
+            "openssl",
+            "req",
+            "-x509",
+            "-newkey",
+            "rsa:3072",
+            "-nodes",
+            "-subj",
+            "/CN=DTS " + secrets.token_hex(6),
+            "-days",
+            "3650",
+            "-addext",
+            "basicConstraints=critical,CA:TRUE,pathlen:0",
+            "-addext",
+            "keyUsage=critical,keyCertSign,cRLSign",
+            "-out",
+            ca,
+            "-keyout",
+            key,
+        )
+    if not (
+        pem.exists()
+        and name.exists()
+        and name.read_text() == host
+        and subprocess.call(
+            ["openssl", "x509", "-checkend", "2592000", "-noout", "-in", pem],
+            stdout=subprocess.DEVNULL,
+        )
+        == 0
+    ):
         try:
             ipaddress.IPv4Address(host)
             san = "IP:" + host
         except ValueError:
             san = "DNS:" + host
         req = STATE / "server.csr"
-        run("openssl", "req", "-new", "-newkey", "rsa:3072", "-nodes",
-            "-subj", "/CN=" + host[:64], "-keyout", private, "-out", req,
-            "-addext", "subjectAltName=" + san, "-addext", "extendedKeyUsage=serverAuth",
-            "-addext", "basicConstraints=critical,CA:FALSE")
-        run("openssl", "x509", "-req", "-in", req, "-CA", ca, "-CAkey", key,
-            "-days", "365", "-copy_extensions", "copy", "-out", pem)
+        run(
+            "openssl",
+            "req",
+            "-new",
+            "-newkey",
+            "rsa:3072",
+            "-nodes",
+            "-subj",
+            "/CN=" + host[:64],
+            "-keyout",
+            private,
+            "-out",
+            req,
+            "-addext",
+            "subjectAltName=" + san,
+            "-addext",
+            "extendedKeyUsage=serverAuth",
+            "-addext",
+            "basicConstraints=critical,CA:FALSE",
+        )
+        run(
+            "openssl",
+            "x509",
+            "-req",
+            "-in",
+            req,
+            "-CA",
+            ca,
+            "-CAkey",
+            key,
+            "-days",
+            "365",
+            "-copy_extensions",
+            "copy",
+            "-out",
+            pem,
+        )
         name.write_text(host)
     for src in (pem, private):
         dst = RUN / src.name
@@ -66,9 +128,13 @@ def tls(host):
 def stop_account(user, uid):
     run("usermod", "-L", user)
     for attempt in range(50):
-        procs = [p for p in psutil.process_iter(["uids", "status"])
-                 if p.info["uids"] and p.info["uids"].real == uid and
-                 p.info["status"] != psutil.STATUS_ZOMBIE]
+        procs = [
+            p
+            for p in psutil.process_iter(["uids", "status"])
+            if p.info["uids"]
+            and p.info["uids"].real == uid
+            and p.info["status"] != psutil.STATUS_ZOMBIE
+        ]
         if not procs:
             return
         for proc in procs:
@@ -76,7 +142,7 @@ def stop_account(user, uid):
                 proc.terminate() if attempt < 25 else proc.kill()
             except psutil.NoSuchProcess:
                 pass
-        time.sleep(.2)
+        time.sleep(0.2)
     raise RuntimeError("Session still running")
 
 
@@ -88,8 +154,11 @@ class Store:
             path.mkdir(exist_ok=True)
             path.chmod(0o711)
         self.file = STATE / "inventory.json"
-        self.data = (json.loads(self.file.read_text()) if self.file.exists()
-                     else dict(next_uid=20000, token_hash=None, accounts={}))
+        self.data = (
+            json.loads(self.file.read_text())
+            if self.file.exists()
+            else dict(next_uid=20000, token_hash=None, accounts={})
+        )
         self.accounts = self.data["accounts"]
         if not self.file.exists():
             for seed in seeds:
@@ -116,8 +185,21 @@ class Store:
             entry = pwd.getpwnam(user)
             require(entry.pw_uid == uid and entry.pw_dir == str(home), "Reserved username")
         except KeyError:
-            run("useradd", "-M", "-u", str(uid), "-g", "terminals", "-G", "terminals",
-                "-d", home, "-s", "/bin/sh", user)
+            run(
+                "useradd",
+                "-M",
+                "-u",
+                str(uid),
+                "-g",
+                "terminals",
+                "-G",
+                "terminals",
+                "-d",
+                home,
+                "-s",
+                "/bin/sh",
+                user,
+            )
         for folder in (home, RUN / f"u{uid}"):
             folder.mkdir(exist_ok=True)
             folder.chmod(0o700)
@@ -125,17 +207,25 @@ class Store:
         run("chpasswd", "-e", data=user + ":" + account["hash"] + "\n")
 
     def password(self, user, password):
-        require(isinstance(password, str) and 12 <= len(password) <= 128 and
-                password.isprintable() and len(password.encode()) <= 128, "Use 12–128 printable bytes")
+        require(
+            isinstance(password, str)
+            and 12 <= len(password) <= 128
+            and password.isprintable()
+            and len(password.encode()) <= 128,
+            "Use 12–128 printable bytes",
+        )
         run("chpasswd", data=user + ":" + password + "\n")
-        line = next(s for s in Path("/etc/shadow").read_text().splitlines()
-                    if s.startswith(user + ":"))
+        line = next(
+            s for s in Path("/etc/shadow").read_text().splitlines() if s.startswith(user + ":")
+        )
         self.accounts[user]["hash"] = line.split(":")[1]
 
     def add(self, cfg, password, persist=True):
         user = cfg["username"]
-        require(user not in self.accounts and user not in {p.pw_name for p in pwd.getpwall()},
-                "Username in use or reserved")
+        require(
+            user not in self.accounts and user not in {p.pw_name for p in pwd.getpwall()},
+            "Username in use or reserved",
+        )
         uid = self.data["next_uid"]
         self.data["next_uid"] += 1
         account = dict(uid=uid, config=cfg, hash="!", last_connected=None)

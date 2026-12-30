@@ -9,8 +9,10 @@ from .entity import TerminalEntity, register
 class Reading(TerminalEntity, SensorEntity):
     @property
     def device_class(self):
-        return {"last_connected": SensorDeviceClass.TIMESTAMP,
-                "uptime": SensorDeviceClass.DURATION}.get(self.key)
+        return {
+            "last_connected": SensorDeviceClass.TIMESTAMP,
+            "uptime": SensorDeviceClass.DURATION,
+        }.get(self.key)
 
     @property
     def native_unit_of_measurement(self):
@@ -25,8 +27,12 @@ class Reading(TerminalEntity, SensorEntity):
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    register(entry, async_add_entities, lambda c, uid: [
-        Reading(c, uid, "current", "Current dashboard"),
-        Reading(c, uid, "uptime", "Session uptime"),
-        Reading(c, uid, "last_connected", "Last connected"),
-    ])
+    register(
+        entry,
+        async_add_entities,
+        lambda c, uid: [
+            Reading(c, uid, "current", "Current dashboard"),
+            Reading(c, uid, "uptime", "Session uptime"),
+            Reading(c, uid, "last_connected", "Last connected"),
+        ],
+    )

@@ -1,0 +1,19 @@
+ha_url: http://homeassistant.local:8123
+rdp_host: homeassistant.local
+session_timeout: 600
+max_sessions: 10
+session_memory_mb: 0
+renderer_limit: 3
+terminals:
+  - name: Kitchen
+    username: kitchen
+    dashboard: /dashboard-kitchen/home
+    group: house
+  - name: Bedroom
+    username: bedroom
+    dashboard: /dashboard-bedroom/home
+    group: house
+  - name: Shop
+    username: shop
+    dashboard: https://gncmfg.com/kiosk
+    group: manufacturing

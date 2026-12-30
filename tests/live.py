@@ -1,4 +1,5 @@
 """Acceptance driver. Only runs inside the throwaway FreeRDP client container."""
+
 import http.server
 import json
 import secrets
@@ -36,8 +37,11 @@ class Page(http.server.BaseHTTPRequestHandler):
 def api(**fields):
     if not fields:
         return json.load(urllib.request.urlopen(ROOT + "/api/terminals", timeout=5))["terminals"]
-    req = urllib.request.Request(ROOT + "/api/action", json.dumps(fields).encode(),
-                                 {"Content-Type": "application/json", "X-DTS": "1"})
+    req = urllib.request.Request(
+        ROOT + "/api/action",
+        json.dumps(fields).encode(),
+        {"Content-Type": "application/json", "X-DTS": "1"},
+    )
     return json.load(urllib.request.urlopen(req, timeout=15))
 
 
@@ -49,16 +53,28 @@ def wait(check, seconds=45):
                 return
         except (OSError, IndexError):
             pass
-        time.sleep(.5)
+        time.sleep(0.5)
     print("Observed pages", events)
     print("Observed sessions", api())
     raise AssertionError("Timeout waiting for " + str(check.__code__.co_firstlineno))
 
 
 def connect(name, password):
-    proc = subprocess.Popen(["xfreerdp3", "/v:" + IP, "/u:" + name, "/sec:tls",
-                             "/from-stdin:force", "/cert:deny", "/size:1280x720",
-                             "/bpp:32", "-clipboard", "/log-level:ERROR"], stdin=subprocess.PIPE)
+    proc = subprocess.Popen(
+        [
+            "xfreerdp3",
+            "/v:" + IP,
+            "/u:" + name,
+            "/sec:tls",
+            "/from-stdin:force",
+            "/cert:deny",
+            "/size:1280x720",
+            "/bpp:32",
+            "-clipboard",
+            "/log-level:ERROR",
+        ],
+        stdin=subprocess.PIPE,
+    )
     proc.stdin.write((password + "\n").encode())
     proc.stdin.close()
     return proc
@@ -70,22 +86,33 @@ def action(op, name=None, **args):
 
 def ready(n):
     rows = api()
-    return len(rows) == 2 and all(row["connected"] and row["healthy"] and
-                                  row["resolution"] and row["current"] for row in rows[:n])
+    return len(rows) == 2 and all(
+        row["connected"] and row["healthy"] and row["resolution"] and row["current"]
+        for row in rows[:n]
+    )
 
 
 wait(lambda: api() is not None)
-threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0", 8000), Page).serve_forever,
-                 daemon=True).start()
+threading.Thread(
+    target=http.server.ThreadingHTTPServer(("0.0.0.0", 8000), Page).serve_forever, daemon=True
+).start()
 path = Path("/tmp/password")
 if sys.argv[1] == "first":
     path.write_text(secrets.token_hex(18))
     urllib.request.urlretrieve(ROOT + "/ca.crt", "/usr/local/share/ca-certificates/dts.crt")
     subprocess.run(["update-ca-certificates"], check=True)
     for name in ("alpha", "bravo"):
-        api(action="add", password=path.read_text(), terminal=dict(
-            name=name, username=name, dashboard="/" + name, group="lab",
-            dashboards={"Home": "/" + name, "Bell": "/bell", "Alarm": "/alarm"}))
+        api(
+            action="add",
+            password=path.read_text(),
+            terminal=dict(
+                name=name,
+                username=name,
+                dashboard="/" + name,
+                group="lab",
+                dashboards={"Home": "/" + name, "Bell": "/bell", "Alarm": "/alarm"},
+            ),
+        )
     bad = connect("alpha", secrets.token_hex(18))
     time.sleep(6)
     assert not api()[0]["connected"] and not events
@@ -96,10 +123,15 @@ if sys.argv[1] == "first":
     b = connect("bravo", path.read_text())
     wait(lambda: ready(2) and "/proof/bravo/empty" in events)
     time.sleep(7)
+    Path("/tmp/measure").touch()
     samples = []
     for i in range(3):
-        samples.append([{k: r[k] for k in ("username", "cpu", "memory_mb", "resolution", "uptime")}
-                        for r in api()])
+        samples.append(
+            [
+                {k: r[k] for k in ("username", "cpu", "memory_mb", "resolution", "uptime")}
+                for r in api()
+            ]
+        )
         time.sleep(5)
     print("MEASURED", json.dumps(samples))
     assert all(r["memory_mb"] > 0 for r in samples[-1])
@@ -119,6 +151,9 @@ if sys.argv[1] == "first":
     assert not any("/bell/" in e for e in events)
     action("display_notification", message="Lab check")
     action("refresh", "bravo")
+    pin = json.load(urllib.request.urlopen(ROOT + "/api/terminals", timeout=5))["fingerprint"]
+    token = api(action="rotate")["token"]
+    Path("/tmp/check").write_text(token + "\n" + pin + "\n")
     time.sleep(3)
     events.clear()
     Path("/tmp/crash").touch()

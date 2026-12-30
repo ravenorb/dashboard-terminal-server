@@ -11,6 +11,7 @@ finish() {
   rm -rf "$work"
 }
 trap finish EXIT
+bash tests/seccomp.sh "$work/seccomp.json"
 docker network create --subnet=172.30.32.0/24 "$id" >/dev/null
 docker volume create "$id" >/dev/null
 printf '%s\n' '{"rdp_host":"172.30.32.3","ha_url":"http://172.30.32.2:8000","session_timeout":35}' > "$work/options.json"
@@ -21,7 +22,9 @@ EOF
 docker run -d --name "$id-client" --network "$id" --ip 172.30.32.2 \
   -v "$PWD/tests:/tests:ro" dts-client sleep 1200 >/dev/null
 boot() {
-  docker run -d --name "$id" --cap-add SYS_ADMIN --network "$id" --ip 172.30.32.3 \
+  docker run -d --name "$id" --security-opt "seccomp=$work/seccomp.json" --network "$id" --ip 172.30.32.3 \
+    -v "$PWD/custom_components/dashboard_terminal_server:/client:ro" \
+    -v "$PWD/tests/security.py:/security.py:ro" \
     -v "$id:/data" -v "$work/options.json:/data/options.json:ro" dts >/dev/null
 }
 client() {
@@ -30,8 +33,15 @@ client() {
 boot
 client first &
 testpid=$!
+count=0
 for i in {1..150}; do
+  if [ "$count" -lt 3 ] && docker exec "$id-client" test -e /tmp/measure; then
+    echo "CGROUP sample $(docker exec "$id" cat /sys/fs/cgroup/memory.current) bytes"
+    count=$((count+1))
+    sleep 4
+  fi
   if docker exec "$id-client" test -e /tmp/crash; then
+    docker exec "$id-client" cat /tmp/check | docker exec -i "$id" python3 /security.py
     docker exec "$id" python3 -c '
 import psutil
 for p in psutil.process_iter(["uids","name","cmdline"]):

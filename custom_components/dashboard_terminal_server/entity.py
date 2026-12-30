@@ -1,4 +1,5 @@
 """Add devices as they appear, without requiring a Core reload."""
+
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -31,8 +32,10 @@ class TerminalEntity(CoordinatorEntity):
         self._attr_unique_id = f"{uid}_{key}"
         self._attr_name = name
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, str(uid))}, name=self.row["name"],
-            manufacturer="Dashboard Terminal Server", model="RDP kiosk",
+            identifiers={(DOMAIN, str(uid))},
+            name=self.row["name"],
+            manufacturer="Dashboard Terminal Server",
+            model="RDP kiosk",
         )
 
     @property

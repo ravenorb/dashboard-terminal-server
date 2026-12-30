@@ -1,13 +1,14 @@
 """Native Home Assistant entities and administrative actions."""
-from datetime import timedelta
+
 import logging
+from datetime import timedelta
 
 import voluptuous as vol
-
 from homeassistant.const import Platform
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -26,16 +27,26 @@ ACTIONS = {
         vol.Optional("priority", default=0): vol.All(vol.Coerce(int), vol.Range(min=0, max=1000)),
     },
     "display_notification": {
-        vol.Required("message"): cv.string, vol.Optional("duration", default=10): DURATION,
+        vol.Required("message"): cv.string,
+        vol.Optional("duration", default=10): DURATION,
     },
-    "restore_previous_dashboard": {}, "refresh": {}, "disconnect": {}, "restart_browser": {},
+    "restore_previous_dashboard": {},
+    "refresh": {},
+    "disconnect": {},
+    "restart_browser": {},
 }
 
 
 class Coordinator(DataUpdateCoordinator):
     def __init__(self, hass, entry):
-        super().__init__(hass, LOGGER, name=DOMAIN, config_entry=entry,
-                         update_interval=timedelta(seconds=5), always_update=False)
+        super().__init__(
+            hass,
+            LOGGER,
+            name=DOMAIN,
+            config_entry=entry,
+            update_interval=timedelta(seconds=5),
+            always_update=False,
+        )
         self.client = Client(async_get_clientsession(hass), entry.data)
 
     async def _async_update_data(self):
@@ -72,10 +83,17 @@ async def async_setup(hass, config):
         await coordinator.send(call.service, target, **fields)
 
     for action, fields in ACTIONS.items():
-        schema = vol.All(vol.Schema({
-            vol.Optional("username"): cv.string, vol.Optional("group"): cv.string,
-            vol.Optional("all"): vol.In([True]), **fields,
-        }), validate_target)
+        schema = vol.All(
+            vol.Schema(
+                {
+                    vol.Optional("username"): cv.string,
+                    vol.Optional("group"): cv.string,
+                    vol.Optional("all"): vol.In([True]),
+                    **fields,
+                }
+            ),
+            validate_target,
+        )
         async_register_admin_service(hass, DOMAIN, action, handle, schema=schema)
     return True
 

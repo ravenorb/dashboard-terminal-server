@@ -1,0 +1,38 @@
+- alias: Doorbell on house terminals
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.doorbell
+      to: "on"
+  actions:
+    - action: dashboard_terminal_server.display_temporary_dashboard
+      data:
+        group: house
+        dashboard: Doorbell
+        priority: 20
+        duration: 30
+  mode: restart
+
+- alias: Alarm takes precedence
+  triggers:
+    - trigger: state
+      entity_id: alarm_control_panel.house
+      to: triggered
+  actions:
+    - action: dashboard_terminal_server.display_temporary_dashboard
+      data:
+        all: true
+        dashboard: Alarm
+        priority: 100
+        duration: 180
+
+- alias: Shop production notice
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.job_ready
+      to: "on"
+  actions:
+    - action: dashboard_terminal_server.display_notification
+      data:
+        username: shop
+        message: "A new job is ready."
+        duration: 15

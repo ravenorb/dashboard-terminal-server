@@ -3,6 +3,24 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
+  policy-and-console:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - run: |
+          python -m pip install -r requirements-test.txt
+          python -m pytest -q
+          python -m compileall -q custom_components dashboard_terminal_server
+      - run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node tests/ui.cjs
   core:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -22,7 +40,8 @@ jobs:
         run: docker build -t dts dashboard_terminal_server
       - name: Verify Chromium namespace sandbox prerequisites and capability drop
         run: |
-          docker run --rm --cap-add SYS_ADMIN dts sh -ec '
+          bash tests/seccomp.sh "$RUNNER_TEMP/seccomp.json"
+          docker run --rm --security-opt "seccomp=$RUNNER_TEMP/seccomp.json" dts sh -ec '
             grep CapBnd /proc/self/status
             setpriv --reuid=nobody --regid=nogroup --clear-groups unshare --user --map-root-user --pid --net --fork true
           '

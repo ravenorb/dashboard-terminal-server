@@ -21,6 +21,10 @@ class Dashboard(TerminalEntity, SelectEntity):
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    register(entry, async_add_entities, lambda c, uid: [
-        Dashboard(c, uid, "select", "Dashboard"),
-    ])
+    register(
+        entry,
+        async_add_entities,
+        lambda c, uid: [
+            Dashboard(c, uid, "select", "Dashboard"),
+        ],
+    )

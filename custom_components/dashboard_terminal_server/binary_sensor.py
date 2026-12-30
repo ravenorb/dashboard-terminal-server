@@ -14,7 +14,11 @@ class Status(TerminalEntity, BinarySensorEntity):
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    register(entry, async_add_entities, lambda c, uid: [
-        Status(c, uid, "connected", "Connection"),
-        Status(c, uid, "healthy", "Browser healthy"),
-    ])
+    register(
+        entry,
+        async_add_entities,
+        lambda c, uid: [
+            Status(c, uid, "connected", "Connection"),
+            Status(c, uid, "healthy", "Browser healthy"),
+        ],
+    )

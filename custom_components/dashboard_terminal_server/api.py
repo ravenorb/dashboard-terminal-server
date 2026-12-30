@@ -1,4 +1,5 @@
 """Pinned HTTPS client. Redirects are never followed with a bearer token."""
+
 import re
 
 from aiohttp import ClientError, ClientTimeout, Fingerprint
@@ -30,8 +31,11 @@ class Client:
             async with self.session.request(
                 "GET" if data is None else "POST",
                 self.url + ("terminals" if data is None else "action"),
-                headers=self.headers, ssl=self.ssl, allow_redirects=False,
-                timeout=ClientTimeout(total=10), json=data,
+                headers=self.headers,
+                ssl=self.ssl,
+                allow_redirects=False,
+                timeout=ClientTimeout(total=10),
+                json=data,
             ) as resp:
                 if resp.status in (401, 403):
                     raise Rejected("Check the integration token")

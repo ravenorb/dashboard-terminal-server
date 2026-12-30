@@ -1,4 +1,5 @@
 """Dashboard Terminal Server. Linux session broker and disjoint HTTP interfaces."""
+
 import asyncio
 import hashlib
 import json
@@ -64,16 +65,21 @@ class Broker:
         rows = []
         for user, account in self.store.accounts.items():
             screen = self.live.get(user)
-            rows.append(dict(**account["config"], uid=account["uid"],
-                             locked=account["hash"].startswith("!"),
-                             last_connected=account["last_connected"],
-                             connected=bool(screen and screen.connected),
-                             healthy=bool(screen and screen.healthy),
-                             uptime=int(time.monotonic() - screen.started) if screen else None,
-                             resolution=screen.resolution if screen else None,
-                             current=screen.shown if screen else None,
-                             memory_mb=screen.rss if screen else 0,
-                             cpu=screen.cpu if screen else 0))
+            rows.append(
+                dict(
+                    **account["config"],
+                    uid=account["uid"],
+                    locked=account["hash"].startswith("!"),
+                    last_connected=account["last_connected"],
+                    connected=bool(screen and screen.connected),
+                    healthy=bool(screen and screen.healthy),
+                    uptime=int(time.monotonic() - screen.started) if screen else None,
+                    resolution=screen.resolution if screen else None,
+                    current=screen.shown if screen else None,
+                    memory_mb=screen.rss if screen else 0,
+                    cpu=screen.cpu if screen else 0,
+                )
+            )
         return rows
 
     def sync(self, s):
@@ -85,7 +91,9 @@ class Broker:
     async def agent(self, reader, writer):
         user = s = None
         try:
-            peer = writer.get_extra_info("socket").getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12)
+            peer = writer.get_extra_info("socket").getsockopt(
+                socket.SOL_SOCKET, socket.SO_PEERCRED, 12
+            )
             _, uid, _ = struct.unpack("3i", peer)
             hello = json.loads(await asyncio.wait_for(reader.readline(), 5))
             display = integer(hello["display"], 10, 63, "display")
@@ -101,7 +109,9 @@ class Broker:
                 status = json.loads(line)
                 s.healthy = status.get("healthy") is True
                 size = status.get("resolution")
-                s.resolution = size if isinstance(size, str) and re.fullmatch(r"\d+ × \d+", size) else None
+                s.resolution = (
+                    size if isinstance(size, str) and re.fullmatch(r"\d+ × \d+", size) else None
+                )
                 shown = status.get("shown")
                 s.shown = shown if shown in s.config["dashboards"] else None
         except (ConnectionError, ValueError, KeyError, TypeError, TimeoutError):
@@ -141,7 +151,7 @@ class Broker:
                     s.writer.close()
                 else:
                     self.sync(s)
-            await asyncio.sleep(.5)
+            await asyncio.sleep(0.5)
 
     async def mutate(self, data, admin):
         require(isinstance(data, dict), "Expected an object")
@@ -203,30 +213,47 @@ class Broker:
             else:
                 expected = self.store.data["token_hash"]
                 auth = request.headers.get("Authorization", "")
-                if not (expected and auth.startswith("Bearer ") and secrets.compare_digest(
-                        hashlib.sha256(auth[7:].encode()).hexdigest(), expected)):
+                if not (
+                    expected
+                    and auth.startswith("Bearer ")
+                    and secrets.compare_digest(
+                        hashlib.sha256(auth[7:].encode()).hexdigest(), expected
+                    )
+                ):
                     raise web.HTTPUnauthorized()
-            if request.method == "POST" and (request.content_type != "application/json" or
-                    (admin and request.headers.get("X-DTS") != "1")):
+            if request.method == "POST" and (
+                request.content_type != "application/json"
+                or (admin and request.headers.get("X-DTS") != "1")
+            ):
                 raise web.HTTPForbidden()
             try:
                 resp = await handler(request)
             except (ValueError, TypeError, KeyError) as exc:
-                resp = web.json_response({"error": str(exc) if type(exc) is ValueError
-                                          else "Invalid request"}, status=400)
+                resp = web.json_response(
+                    {"error": str(exc) if type(exc) is ValueError else "Invalid request"},
+                    status=400,
+                )
             except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
                 log("operation_failed", reason=type(exc).__name__)
                 resp = web.json_response({"error": "Operation failed. Check app logs."}, status=500)
-            resp.headers.update({"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
-                                 "Referrer-Policy": "no-referrer",
-                                 "Content-Security-Policy": "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'"})
+            resp.headers.update(
+                {
+                    "Cache-Control": "no-store",
+                    "X-Content-Type-Options": "nosniff",
+                    "Referrer-Policy": "no-referrer",
+                    "Content-Security-Policy": "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'",
+                }
+            )
             return resp
 
         async def listing(request):
             body = {"terminals": self.inventory()}
             if admin:
-                body.update(settings={k: v for k, v in self.cfg.items() if k != "terminals"},
-                            fingerprint=self.fingerprint, hostname=socket.gethostname().replace("_", "-"))
+                body.update(
+                    settings={k: v for k, v in self.cfg.items() if k != "terminals"},
+                    fingerprint=self.fingerprint,
+                    hostname=socket.gethostname().replace("_", "-"),
+                )
             return web.json_response(body)
 
         async def action(request):
@@ -237,8 +264,10 @@ class Broker:
         async def asset(request):
             path = request.path
             if path == "/ca.crt":
-                return web.Response(body=(STATE / "ca.crt").read_bytes(), headers={
-                    "Content-Disposition": 'attachment; filename="dts-ca.crt"'})
+                return web.Response(
+                    body=(STATE / "ca.crt").read_bytes(),
+                    headers={"Content-Disposition": 'attachment; filename="dts-ca.crt"'},
+                )
             return web.FileResponse(STATIC / ("index.html" if path == "/" else path[1:]))
 
         app = web.Application(middlewares=[protect], client_max_size=65536)
@@ -259,7 +288,9 @@ async def main():
     ctx, fingerprint = tls(cfg["rdp_host"])
     broker = Broker(cfg, store, fingerprint)
     ini = Path("/etc/xrdp/sesman.ini")
-    ini.write_text(re.sub(r"MaxSessions=\d+", "MaxSessions=" + str(cfg["max_sessions"]), ini.read_text()))
+    ini.write_text(
+        re.sub(r"MaxSessions=\d+", "MaxSessions=" + str(cfg["max_sessions"]), ini.read_text())
+    )
     Path("/run/xrdp").mkdir(exist_ok=True)
     Path("/run/xrdp").chmod(0o755)
     if Path("/usr/share/xrdp/socksetup").exists():
@@ -282,15 +313,20 @@ async def main():
     for sig in (signal.SIGTERM, signal.SIGINT):
         asyncio.get_running_loop().add_signal_handler(sig, stop.set)
     os.umask(0o022)
-    procs = [await asyncio.create_subprocess_exec(name, "--nodaemon")
-             for name in ("xrdp-sesman", "xrdp")]
+    procs = [
+        await asyncio.create_subprocess_exec(name, "--nodaemon") for name in ("xrdp-sesman", "xrdp")
+    ]
     tasks = [asyncio.create_task(p.wait()) for p in procs]
     tasks.extend([asyncio.create_task(broker.monitor()), asyncio.create_task(stop.wait())])
     log("ready", terminals=len(store.accounts))
     done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
     listener.close()
     for s in list(broker.live.values()):
-        s.writer.close()
+        send(s, "shutdown")
+    for _ in range(70):
+        if not broker.live:
+            break
+        await asyncio.sleep(0.1)
     for runner in runners:
         await runner.cleanup()
     for proc in reversed(procs):

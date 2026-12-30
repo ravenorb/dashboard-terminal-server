@@ -15,8 +15,12 @@ class Control(TerminalEntity, ButtonEntity):
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    register(entry, async_add_entities, lambda c, uid: [
-        Control(c, uid, "refresh", "Refresh"),
-        Control(c, uid, "restart_browser", "Restart browser"),
-        Control(c, uid, "disconnect", "Disconnect session"),
-    ])
+    register(
+        entry,
+        async_add_entities,
+        lambda c, uid: [
+            Control(c, uid, "refresh", "Refresh"),
+            Control(c, uid, "restart_browser", "Restart browser"),
+            Control(c, uid, "disconnect", "Disconnect session"),
+        ],
+    )

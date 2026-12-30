@@ -1,4 +1,5 @@
 """Runs entirely as the RDP user. Chromium talks only over inherited pipes."""
+
 import fcntl
 import json
 import os
@@ -9,6 +10,7 @@ import socket
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 QUIET = dict(stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -22,15 +24,27 @@ def launch():
     os.dup2(peer, 4)
     if fd > 4:
         os.close(fd)
-    os.execv("/usr/lib/chromium/chromium", [
-        "chromium", "--remote-debugging-pipe", "--kiosk", "--no-first-run",
-        "--disable-session-crashed-bubble", "--no-default-browser-check",
-        "--disable-dev-shm-usage", "--disable-background-networking",
-        "--disable-sync", "--disable-extensions", "--disable-breakpad",
-        "--password-store=basic", "--ozone-platform=x11",
-        "--user-data-dir=" + os.path.expanduser("~/profile"),
-        "--renderer-process-limit=" + sys.argv[3], "about:blank",
-    ])
+    os.execv(
+        "/usr/lib/chromium/chromium",
+        [
+            "chromium",
+            "--remote-debugging-pipe",
+            "--kiosk",
+            "--no-first-run",
+            "--disable-session-crashed-bubble",
+            "--no-default-browser-check",
+            "--disable-dev-shm-usage",
+            "--disable-background-networking",
+            "--disable-sync",
+            "--disable-extensions",
+            "--disable-breakpad",
+            "--password-store=basic",
+            "--ozone-platform=x11",
+            "--user-data-dir=" + os.path.expanduser("~/profile"),
+            "--renderer-process-limit=" + sys.argv[3],
+            "about:blank",
+        ],
+    )
 
 
 class Browser:
@@ -43,7 +57,10 @@ class Browser:
             fd = child.fileno()
             self.process = subprocess.Popen(
                 [sys.executable, "-Es", __file__, "launch", str(fd), str(limit)],
-                pass_fds=(fd,), start_new_session=True, **QUIET)
+                pass_fds=(fd,),
+                start_new_session=True,
+                **QUIET,
+            )
         self.serial = 0
         self.buf = b""
         self.session = None
@@ -54,10 +71,11 @@ class Browser:
             for item in pages:
                 if item["type"] == "page":
                     self.page = item["targetId"]
-                    self.session = self.call("Target.attachToTarget", targetId=self.page,
-                                             flatten=True)["sessionId"]
+                    self.session = self.call(
+                        "Target.attachToTarget", targetId=self.page, flatten=True
+                    )["sessionId"]
                     return
-            time.sleep(.2)
+            time.sleep(0.2)
         raise TimeoutError
 
     def call(self, method, **params):
@@ -118,13 +136,29 @@ class Browser:
               document.documentElement.append(box);
               setTimeout(()=>box.remove(),ms);
             })"""
-            self.call("Runtime.evaluate", expression=js + "(" + json.dumps(command["message"])
-                      + "," + str(command["duration"] * 1000) + ")")
+            self.call(
+                "Runtime.evaluate",
+                expression=js
+                + "("
+                + json.dumps(command["message"])
+                + ","
+                + str(command["duration"] * 1000)
+                + ")",
+            )
 
 
 def main():
     lock = open(os.environ["XDG_RUNTIME_DIR"] + "/session.lock", "w")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    # Chromium treats an old lock from another container hostname as a
+    # remote browser. Clean it only on first launch in a new container,
+    # as the profile owner, under the exclusive UID lock.
+    marker = Path(os.environ["XDG_RUNTIME_DIR"]) / "initialized"
+    if not marker.exists():
+        profile = Path.home() / "profile"
+        for name in ("SingletonLock", "SingletonCookie", "SingletonSocket"):
+            (profile / name).unlink(missing_ok=True)
+        marker.touch()
     sock = socket.socket(socket.AF_UNIX)
     sock.connect("/run/dts/agent.sock")
     stream = sock.makefile("rb", buffering=0)
@@ -154,20 +188,24 @@ def main():
                     if now >= size_at:
                         output = subprocess.check_output(["xrandr", "--current"], timeout=3)
                         match = re.search(rb"current (\d+) x (\d+)", output)
-                        resolution = " × ".join(x.decode() for x in match.groups()) if match else None
+                        resolution = (
+                            " × ".join(x.decode() for x in match.groups()) if match else None
+                        )
                         size_at = now + 5
                     if browser.process:
                         browser.call("Runtime.evaluate", expression="1")
                         delay = 1
                     send(healthy=bool(browser.process), resolution=resolution, shown=shown)
                     poll = now + 2
-                ready = select.select([sock], [], [], .5)[0]
+                ready = select.select([sock], [], [], 0.5)[0]
                 if not ready:
                     continue
                 block = stream.readline()
                 if not block:
                     return
                 cmd = json.loads(block)
+                if cmd["op"] == "shutdown":
+                    return
                 if cmd["op"] == "disconnect":
                     subprocess.run(["xrdp-dis"], timeout=4, **QUIET)
                 elif cmd["op"] == "restart_browser":
@@ -182,9 +220,19 @@ def main():
                         if cmd["op"] == "navigate":
                             shown = cmd["name"]
                             send(healthy=True, resolution=resolution, shown=shown)
-            except (OSError, RuntimeError, EOFError, TimeoutError, subprocess.SubprocessError) as exc:
-                print(json.dumps({"event":"browser_retry","reason":type(exc).__name__,
-                                  "delay":delay}), flush=True)
+            except (
+                OSError,
+                RuntimeError,
+                EOFError,
+                TimeoutError,
+                subprocess.SubprocessError,
+            ) as exc:
+                print(
+                    json.dumps(
+                        {"event": "browser_retry", "reason": type(exc).__name__, "delay": delay}
+                    ),
+                    flush=True,
+                )
                 browser.stop()
                 shown = None
                 send(healthy=False, resolution=resolution, shown=None)
