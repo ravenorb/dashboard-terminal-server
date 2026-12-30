@@ -1,0 +1,42 @@
+name: Dashboard Terminal Server
+slug: dashboard_terminal_server
+version: "0.1.0"
+description: Independent sandboxed dashboard kiosks for TLS RDP thin clients
+url: https://github.com/ravenorb/dashboard-terminal-server
+arch:
+  - amd64
+startup: application
+boot: manual
+init: false
+ingress: true
+ingress_port: 8099
+panel_admin: true
+panel_icon: mdi:monitor-dashboard
+panel_title: Terminals
+watchdog: "http://[HOST]:8099/api/terminals"
+ports:
+  3389/tcp: 3389
+ports_description:
+  3389/tcp: TLS RDP on trusted LAN or VPN only
+privileged:
+  - SYS_ADMIN
+options:
+  ha_url: http://homeassistant.local:8123
+  rdp_host: homeassistant.local
+  session_timeout: 600
+  max_sessions: 10
+  session_memory_mb: 0
+  renderer_limit: 3
+  terminals: []
+schema:
+  ha_url: str
+  rdp_host: str
+  session_timeout: int(1,86400)
+  max_sessions: int(1,50)
+  session_memory_mb: int(0,65536)
+  renderer_limit: int(1,32)
+  terminals:
+    - name: str
+      username: str
+      dashboard: str
+      group: str

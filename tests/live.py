@@ -1,14 +1,14 @@
 """Acceptance driver. Only runs inside the throwaway FreeRDP client container."""
 import http.server
 import json
-from pathlib import Path
 import secrets
 import subprocess
 import sys
 import threading
 import time
-import urllib.request
 import urllib.error
+import urllib.request
+from pathlib import Path
 
 IP = "172.30.32.3"
 ROOT = "http://" + IP + ":8099"

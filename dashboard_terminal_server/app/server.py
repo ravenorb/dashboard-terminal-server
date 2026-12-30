@@ -1,23 +1,21 @@
 """Dashboard Terminal Server. Linux session broker and disjoint HTTP interfaces."""
 import asyncio
-from contextlib import suppress
-from datetime import datetime, timezone
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import secrets
-import shutil
 import signal
 import socket
 import struct
 import subprocess
 import time
+from contextlib import suppress
+from datetime import UTC, datetime
+from pathlib import Path
 
-from aiohttp import web
 import psutil
-
+from aiohttp import web
 from model import Screen, integer, options, require, select_targets, terminal
 from storage import RUN, STATE, Store, run, tls
 
@@ -25,7 +23,7 @@ STATIC = Path(__file__).parent / "static"
 
 
 def log(event, **fields):
-    print(json.dumps(dict(time=datetime.now(timezone.utc).isoformat(), event=event, **fields)))
+    print(json.dumps(dict(time=datetime.now(UTC).isoformat(), event=event, **fields)))
 
 
 def transports():
@@ -131,7 +129,7 @@ class Broker:
                 if s.observe(bool(inode)) or inode != s.inode:
                     s.inode = inode
                     if inode:
-                        account["last_connected"] = datetime.now(timezone.utc).isoformat()
+                        account["last_connected"] = datetime.now(UTC).isoformat()
                         self.store.save()
                     log("connected" if inode else "disconnected", user=user)
                 if usage is not None:
@@ -265,7 +263,7 @@ async def main():
     Path("/run/xrdp").mkdir(exist_ok=True)
     Path("/run/xrdp").chmod(0o755)
     if Path("/usr/share/xrdp/socksetup").exists():
-        run("/usr/share/xrdp/socksetup")
+        run("/bin/sh", "/usr/share/xrdp/socksetup")
     if not Path("/etc/xrdp/rsakeys.ini").exists():
         run("xrdp-keygen", "xrdp", "/etc/xrdp/rsakeys.ini")
     for stale in ("xrdp.pid", "xrdp-sesman.pid"):

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard Terminal Server</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div>
+        <span id="logo"></span><strong>Dashboard Terminal Server</strong>
+        <button id="settings" aria-label="Server settings">
+          <span>Server settings</span>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="title">
+        <div>
+          <h1>Terminals</h1>
+          <p id="count" aria-live="polite">Loading…</p>
+        </div>
+        <button class="primary" id="add">＋ Add terminal</button>
+      </section>
+      <p role="alert" id="error"></p>
+      <section id="list" aria-label="Terminal inventory"></section>
+    </main>
+    <dialog id="edit">
+      <form id="editor">
+        <h2 id="heading">Add terminal</h2>
+        <div class="pair">
+          <label
+            >Friendly name<input name="name" maxlength="64" required
+          /></label>
+          <label
+            >RDP username<input
+              name="username"
+              pattern="[a-z][a-z0-9_\-]{0,30}"
+              autocomplete="off"
+              required
+          /></label>
+          <label>Group<input name="group" maxlength="64" required /></label>
+          <label
+            >Disconnect timeout (s)<input
+              name="timeout"
+              type="number"
+              min="0"
+              max="86400"
+              required
+          /></label>
+        </div>
+        <small>Use 0 for the server timeout.</small>
+        <label
+          >RDP password<input
+            name="password"
+            type="password"
+            minlength="12"
+            maxlength="128"
+            autocomplete="new-password"
+        /></label>
+        <label
+          >Default dashboard URL<input
+            name="dashboard"
+            placeholder="/dashboard-kitchen/home"
+            required
+        /></label>
+        <label
+          >Selectable dashboards, one name = URL per line<textarea
+            rows="4"
+            name="choices"
+            placeholder="Home = /dashboard-kitchen/home&#10;Doorbell = /cameras/doorbell"
+          ></textarea>
+        </label>
+        <small
+          >Use an absolute HTTP(S) URL for external apps. The default is added
+          as Home if unnamed.</small
+        >
+        <p role="alert"></p>
+        <footer>
+          <button type="button" data-close>Cancel</button
+          ><button class="primary">Save terminal</button>
+        </footer>
+      </form>
+    </dialog>
+    <dialog id="server">
+      <h2>Server settings</h2>
+      <p>
+        Set the host port under Network. Change server defaults in the app’s
+        Configuration tab.
+      </p>
+      <dl id="defaults"></dl>
+      <a href="ca.crt" download="dts-ca.crt">Download RDP trust certificate</a>
+      <h3>Companion integration</h3>
+      <label>Internal host<input id="host" readonly /></label>
+      <label>SHA-256 certificate fingerprint<input id="pin" readonly /></label>
+      <label hidden id="secret">New token · copy now<input readonly /></label>
+      <p role="alert"></p>
+      <footer>
+        <button id="rotate">Generate new token</button
+        ><button data-close>Close</button>
+      </footer>
+    </dialog>
+    <dialog id="confirm">
+      <form method="dialog">
+        <h2></h2>
+        <p></p>
+        <footer>
+          <button value="cancel">Cancel</button
+          ><button class="danger" value="yes">Confirm</button>
+        </footer>
+      </form>
+    </dialog>
+  </body>
+</html>

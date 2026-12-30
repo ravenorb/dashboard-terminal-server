@@ -3,16 +3,15 @@ import hashlib
 import ipaddress
 import json
 import os
-from pathlib import Path
 import pwd
 import secrets
 import shutil
 import ssl
 import subprocess
 import time
+from pathlib import Path
 
 import psutil
-
 from model import require, terminal
 
 STATE = Path("/data/state")
