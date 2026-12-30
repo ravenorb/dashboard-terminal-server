@@ -38,6 +38,16 @@ const { randomBytes } = require("node:crypto");
         return route.fulfill({
           json: {
             events: [
+              ...[
+                "unsupported_protocol",
+                "peer_version_alert",
+                "no_shared_cipher",
+                undefined,
+              ].map((reason) => ({
+                event: "rdp_tls_incompatible",
+                time: new Date().toISOString(),
+                reason,
+              })),
               {
                 event: "rdp_incoming",
                 time: new Date().toISOString(),
@@ -71,6 +81,13 @@ const { randomBytes } = require("node:crypto");
     await page
       .getByText("TCP connection received · 192.0.2.8")
       .waitFor({ timeout: 4000 });
+    for (const message of [
+      "Server rejected the protocol. RDP requires TLS 1.2 or 1.3.",
+      "Client reported a TLS version mismatch.",
+      "Client and server have no shared TLS cipher.",
+      "Incompatible TLS version or cipher",
+    ])
+      await page.getByText(message).waitFor({ timeout: 4000 });
     await page.getByText("Connection log", { exact: true }).click();
     const click = (name) =>
       page.getByRole("button", { name, exact: true }).click({ timeout: 4000 });

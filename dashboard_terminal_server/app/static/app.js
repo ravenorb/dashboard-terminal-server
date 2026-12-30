@@ -337,6 +337,14 @@ const eventNames = {
   browser_retry: "Browser restarting after a failure",
   session_limit: "Timeout or memory cutoff reached",
 };
+const tlsReasons = new Map([
+  [
+    "unsupported_protocol",
+    "Server rejected the protocol. RDP requires TLS 1.2 or 1.3.",
+  ],
+  ["peer_version_alert", "Client reported a TLS version mismatch."],
+  ["no_shared_cipher", "Client and server have no shared TLS cipher."],
+]);
 const logPanel = $("#diagnostics");
 let logTimer, logRequest;
 async function readEvents() {
@@ -360,7 +368,10 @@ async function readEvents() {
       row.append(
         stamp,
         [
-          eventNames[item.event] || item.event,
+          (item.event === "rdp_tls_incompatible" &&
+            tlsReasons.get(item.reason)) ||
+            eventNames[item.event] ||
+            item.event,
           item.source,
           item.protocol,
           item.user,

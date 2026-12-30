@@ -22,7 +22,18 @@ from diagnostics import RECENT, capture, classify
         ("Socket 12: connection accepted from AF_UNIX", None),
         ("Socket 12: connection accepted from 999.2.3.4:44", None),
         ("SSL_accept: alert unknown ca", ("rdp_certificate_rejected", {})),
-        ("SSL_accept: unsupported protocol", ("rdp_tls_incompatible", {})),
+        (
+            "SSL_accept: unsupported protocol",
+            ("rdp_tls_incompatible", {"reason": "unsupported_protocol"}),
+        ),
+        (
+            "SSL_accept: tlsv1 alert protocol version",
+            ("rdp_tls_incompatible", {"reason": "peer_version_alert"}),
+        ),
+        (
+            "SSL_accept: no shared cipher:private",
+            ("rdp_tls_incompatible", {"reason": "no_shared_cipher"}),
+        ),
         ("SSL_accept: I/O error", ("rdp_tls_failed", {})),
         (
             "Server requires TLS for security, but the client did not request TLS.",

@@ -24,6 +24,20 @@ Expand **Connection log** on the Terminals page and retry once from the client. 
 
 If no incoming event appears, verify the address, mapped TCP port and route from that client. If the connection arrives but TLS fails, check certificate enrollment, clock, client security mode and TLS support. If login fails, use the assigned RDP username with a blank domain and its own password. A successful login followed by session loss points to graphical startup or resource limits.
 
+### Wyse C10LE and older ThinOS clients
+
+RDP requires TLS 1.2 or 1.3. Dell documents the transition from TLS 1.0 to 1.2 in [ThinOS 8.2](https://dl.dell.com/topicspdf/wyse-3040-thin-client_administrator-guide3_en-us.pdf#page=154). A C10LE on 7.1_122 has been observed to fail during TLS negotiation before login. The earlier combined error cannot identify the exact protocol offered.
+
+For new attempts, expand **Connection log** and look for the specific error near the incoming connection. The add-on log records it as the `reason` field on `rdp_tls_incompatible`.
+
+| Reason | Meaning |
+| --- | --- |
+| `unsupported_protocol` | The server rejected the protocol. Check client TLS version support. |
+| `peer_version_alert` | The client reported a protocol version mismatch. |
+| `no_shared_cipher` | The endpoints could not agree on a cipher suite. This alone does not establish the client TLS version. |
+
+Importing a certificate cannot resolve these errors. Only investigate certificate trust when the client reaches certificate verification. If multiple clients are connecting concurrently, repeat one attempt in isolation because upstream messages may lack a client address.
+
 Open Web UI as a Home Assistant administrator. Add a unique lowercase RDP username, friendly name, group and password of 12–128 printable characters within 128 UTF-8 bytes. Use a different strong secret per terminal. Usernames are immutable. Create a new account to change one. The timeout field in a terminal overrides the server timeout, with zero inheriting it.
 
 Enter a default URL such as `/dashboard-kitchen/home` or `https://gncmfg.com/kiosk`. For multiple destinations use one line per entry.

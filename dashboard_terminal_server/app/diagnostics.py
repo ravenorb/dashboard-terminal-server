@@ -44,6 +44,13 @@ def classify(line):
     if "tls connection established from" in text:
         version = re.search(r"TLSv1\.[23]", line)
         return "rdp_tls_established", {"protocol": version[0]} if version else {}
+    for marker, reason in (
+        ("no shared cipher", "no_shared_cipher"),
+        ("unsupported protocol", "unsupported_protocol"),
+        ("alert protocol version", "peer_version_alert"),
+    ):
+        if marker in text:
+            return "rdp_tls_incompatible", {"reason": reason}
     for event, markers in (
         ("rdp_listening", ("listening to port 3389",)),
         ("rdp_tls_required", ("client did not request tls", "server requires tls")),
@@ -56,10 +63,6 @@ def classify(line):
                 "alert certificate unknown",
                 "alert certificate expired",
             ),
-        ),
-        (
-            "rdp_tls_incompatible",
-            ("no shared cipher", "unsupported protocol", "alert protocol version"),
         ),
         ("rdp_tls_failed", ("ssl_accept:", "unable to negotiate a tls connection")),
         ("rdp_tls_selected", ("selected [ssl]",)),
