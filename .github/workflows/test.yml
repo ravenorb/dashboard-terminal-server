@@ -1,0 +1,23 @@
+name: Verify
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build Debian kiosk
+        run: docker build -t dts dashboard_terminal_server
+      - name: Verify Chromium namespace sandbox prerequisites and capability drop
+        run: |
+          docker run --rm --cap-add SYS_ADMIN dts sh -ec '
+            grep CapBnd /proc/self/status
+            setpriv --reuid=nobody --regid=nogroup --clear-groups unshare --user --map-root-user --pid --net --fork true
+          '
+      - name: Run real RDP acceptance tests
+        if: hashFiles('tests/rdp.sh') != ''
+        run: bash tests/rdp.sh

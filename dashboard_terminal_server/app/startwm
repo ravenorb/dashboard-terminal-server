@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+umask 077
+cd "$HOME"
+export XDG_RUNTIME_DIR="/run/dts/u$(id -u)"
+unset SUPERVISOR_TOKEN HASSIO_TOKEN
+exec /usr/bin/dbus-run-session -- /usr/bin/python3 -E -s /opt/dts/agent.py
